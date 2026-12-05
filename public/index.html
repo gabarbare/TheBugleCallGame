@@ -13,9 +13,10 @@ button:disabled{opacity:.4;cursor:default}button.main{background:var(--brass);co
 .staff{width:min(420px,90%);height:46px;background:repeating-linear-gradient(var(--staff) 0 2px,transparent 2px 11px);margin:4px 0 14px}
 #home p{margin:0 0 10px;color:#b9b39b;max-width:34ch}.menu{display:flex;flex-direction:column;gap:10px;width:min(280px,90%)}
 .how{background:var(--board);border-left:3px solid var(--brass);padding:10px 14px;border-radius:0 6px 6px 0;max-width:62ch;width:100%}.how p{margin:4px 0}
-.card{background:var(--board);border:1px solid var(--staff);border-radius:8px;padding:14px;width:100%;display:grid;grid-template-columns:64px 1fr;gap:6px 14px}
+.card{--rc:#2d3b5c;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 40%,#1c2740),#1c2740 65%);border:3px solid var(--rc);border-radius:14px;padding:12px;width:100%;display:grid;grid-template-columns:84px 1fr;gap:6px 14px}
+.card[data-r=golden],.card[data-r=mystic]{box-shadow:0 0 16px var(--rc)}
 .card.lock{opacity:.45}
-.tok{width:56px;height:56px;border-radius:50%;background:#4aa3b8;color:var(--ink);font:700 28px Georgia;display:flex;align-items:center;justify-content:center;border:4px solid var(--rc,#9aa5b8)}
+.pt{width:84px;height:84px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}.pt svg{width:100%;height:100%;display:block}
 .card h3{margin:0}.role,.soon{color:#b9b39b;font-size:.92rem}.bd{font-weight:700;color:var(--rc)}
 .stats{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:.92rem}
 .bar{height:8px;background:var(--ink);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brass)}
@@ -25,7 +26,8 @@ canvas{max-width:100%;height:auto;border:2px solid var(--staff);border-radius:6p
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#err{color:#ff9aa4;min-height:1.4em}
 #skill{max-width:576px}.opt{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}.opt span{flex:1 1 220px;font-size:.92rem;color:#d8d1b8}
 .res{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
-.res .card{width:210px;grid-template-columns:1fr;text-align:center;justify-items:center}
+.res .card{width:210px;grid-template-columns:1fr;text-align:center;justify-items:center;animation:pop .35s ease-out both}.res .pt{width:110px;height:110px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}@media(prefers-reduced-motion:reduce){.res .card{animation:none}}
 </style></head><body>
 
 <main id="home" class="screen">
@@ -51,6 +53,7 @@ canvas{max-width:100%;height:auto;border:2px solid var(--staff);border-radius:6p
 <main id="team" class="screen" hidden>
   <h2>Mon équipe</h2>
   <div class="how"><p>Luca est toujours dans ton équipe. Choisis 5 autres unités parmi tes personnages débloqués (les Soldats peuvent être pris plusieurs fois, les autres une seule fois).</p></div>
+  <div class="row" id="trow"></div>
   <div id="slots" style="display:flex;flex-direction:column;gap:8px"></div><div id="terr" style="color:#ff9aa4"></div>
   <button data-go="home">Retour à l'accueil</button>
 </main>
@@ -72,6 +75,7 @@ canvas{max-width:100%;height:auto;border:2px solid var(--staff);border-radius:6p
 </main>
 
 <script src="chars.js"></script>
+<script src="art.js"></script>
 <script>
 const N=8,S=72,$=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
 const R={commun:{c:'#9aa5b8',dup:10},rare:{c:'#5b8def',dup:30},golden:{c:'#e0b13a',dup:100},mystic:{c:'#b36bff',dup:300}};
@@ -84,14 +88,15 @@ const coins=()=>{['coinsH','coinsD'].forEach(i=>$(i).textContent='Pièces : '+sv
 const statRows=c=>[['PV','hp',14],['Attaque','atk',5],['Portée','rng',3],['Déplacement','mov',4]].map(([n,s,m])=>`<span>${n}</span><div class="bar"><i style="width:${c[s]/m*100}%"></i></div><b>${c[s]}</b>`).join('');
 const rc=c=>`style="--rc:${R[c.rar].c}"`;
 function renderChars(){$('list').innerHTML=Object.entries(CHARS).map(([k,c])=>{const sk=c.skill,own=sv.owned[k];
-  return`<article class="card ${own?'':'lock'}" ${rc(c)}><div class="tok">${c.ch}</div><div><h3>${c.name} <span class="bd">${c.rar}</span></h3><div class="role">${c.role}${own?'':' · non débloqué'}</div></div>
+  return`<article class="card ${own?'':'lock'}" data-r="${c.rar}" ${rc(c)}><div class="pt">${ART(k)}</div><div><h3>${c.name} <span class="bd">${c.rar}</span></h3><div class="role">${c.role}${own?'':' · non débloqué'}</div></div>
   <div class="stats">${statRows(c)}</div><ul class="skills"><li><b>${sk.name}</b> : ${sk.desc}</li></ul></article>`}).join('')}
-function renderTeam(){const own=Object.keys(CHARS).filter(k=>sv.owned[k]&&k!=='luca');
+function teamRow(){$('trow').innerHTML=['luca',...sv.squad].map(t=>`<div class="pt" style="width:60px;height:60px">${ART(t)}</div>`).join('')}
+function renderTeam(){teamRow();const own=Object.keys(CHARS).filter(k=>sv.owned[k]&&k!=='luca');
   $('slots').innerHTML=sv.squad.map((t,i)=>`<select data-i="${i}">${own.map(k=>`<option value="${k}" ${k===t?'selected':''}>${CHARS[k].name} (${CHARS[k].rar})</option>`).join('')}</select>`).join('');
   $('terr').textContent=''}
 $('slots').onchange=e=>{const i=+e.target.dataset.i,v=e.target.value,o=sv.squad.filter((t,j)=>j!==i);
   if(v!=='sol'&&o.includes(v)){$('terr').textContent=CHARS[v].name+' est déjà dans ton équipe.';e.target.value=sv.squad[i];return}
-  sv.squad[i]=v;save();$('terr').textContent=''};
+  sv.squad[i]=v;save();$('terr').textContent='';teamRow()};
 function pull(){sv.pity++;sv.pity2++;const x0=Math.random()*100;
   let r=x0<2?'mystic':x0<12?'golden':x0<40?'rare':'commun';
   if(sv.pity2>=50)r='mystic';else if(sv.pity>=10&&r==='commun')r='rare';
@@ -100,7 +105,7 @@ function pull(){sv.pity++;sv.pity2++;const x0=Math.random()*100;
   const dup=!!sv.owned[id];if(dup)sv.coins+=R[r].dup;else sv.owned[id]=1;return{id,dup}}
 function draw_(n){const price=n===1?100:900;if(sv.coins<price)return;sv.coins-=price;
   const rs=Array.from({length:n},pull);save();coins();
-  $('res').innerHTML=rs.map(({id,dup})=>{const c=CHARS[id];return`<article class="card" ${rc(c)}><div class="tok">${c.ch}</div><h3>${c.name}</h3><div class="bd">${c.rar}</div><div class="soon">${dup?'Déjà possédé : +'+R[c.rar].dup+' pièces':'Nouveau !'}</div></article>`}).join('')}
+  $('res').innerHTML=rs.map(({id,dup})=>{const c=CHARS[id];return`<article class="card" data-r="${c.rar}" ${rc(c)}><div class="pt">${ART(id)}</div><h3>${c.name}</h3><div class="bd">${c.rar}</div><div class="soon">${dup?'Déjà possédé : +'+R[c.rar].dup+' pièces':'Nouveau !'}</div></article>`}).join('')}
 $('p1').onclick=()=>draw_(1);$('p10').onclick=()=>draw_(10);
 function show(id){['home','draw','team','chars','game'].forEach(s=>$(s).hidden=s!==id)}
 function go(id){if(id==='chars')renderChars();if(id==='team')renderTeam();coins();show(id)}
@@ -138,12 +143,15 @@ function draw(){const{g,you,mv}=st;x.clearRect(0,0,576,576);
   if(sel!==null&&mv[sel])mv[sel].forEach(k=>{const[a,b]=k.split(',').map(Number);hl(a,b,'rgba(201,162,75,.25)')});
   const su=g.u.find(u=>u.id===sel);
   if(su)g.u.filter(u=>u.o!==you&&Math.abs(u.x-su.x)+Math.abs(u.y-su.y)<=CHARS[su.t].rng+(su.rb||0)).forEach(u=>hl(u.x,u.y,'rgba(181,67,79,.35)'));
-  g.u.forEach(u=>{const px=u.x*S+S/2,py=fy(u.y)*S+S/2,own=u.o===you;
-    x.fillStyle=own?'#4aa3b8':'#b5434f';x.beginPath();x.arc(px,py,u.t==='luca'?27:23,0,7);x.fill();
-    x.strokeStyle=R[CHARS[u.t].rar].c;x.lineWidth=3;x.stroke();
-    if(u.id===sel){x.strokeStyle='#f2ead3';x.lineWidth=3;x.beginPath();x.arc(px,py,30,0,7);x.stroke();}
-    x.fillStyle='#121a2b';x.font='bold 22px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText(CHARS[u.t].ch,px,py+1);
-    x.fillStyle='#f2ead3';x.font='12px Georgia';x.fillText(u.hp+(u.guard?' ◆':''),px+22,py-24);});}
+  g.u.forEach(u=>{const px=u.x*S+S/2,py=fy(u.y)*S+S/2,own=u.o===you,c=CHARS[u.t],im=IMGS[u.t];
+    if(u.id===sel){x.strokeStyle='#f2ead3';x.lineWidth=3;x.strokeRect(u.x*S+3,fy(u.y)*S+3,S-6,S-6);}
+    x.fillStyle=own?'#2f7de0':'#d6303a';x.beginPath();x.ellipse(px,py+22,27,9,0,0,7);x.fill();
+    x.strokeStyle=R[c.rar].c;x.lineWidth=3;x.stroke();
+    if(im&&im.complete&&im.naturalWidth)x.drawImage(im,px-29,py-34,58,58);
+    const w=48,f=Math.max(0,u.hp/c.hp);x.fillStyle='#121a2b';x.fillRect(px-w/2-1,py+28,w+2,8);
+    x.fillStyle=own?'#4ade80':'#f87171';x.fillRect(px-w/2,py+29,w*f,6);
+    const t=u.hp+(u.guard?' ◆':'');x.font='bold 12px Georgia';x.textAlign='center';x.textBaseline='middle';
+    x.lineWidth=3;x.strokeStyle='#121a2b';x.strokeText(t,px+22,py-26);x.fillStyle='#f2ead3';x.fillText(t,px+22,py-26);});}
 cv.onclick=e=>{if(!st||st.g.win!==null)return;const{g,you}=st,r=cv.getBoundingClientRect();
   const cx=Math.floor((e.clientX-r.left)/r.width*N),cy0=Math.floor((e.clientY-r.top)/r.height*N),cy=you?N-1-cy0:cy0;
   const u=g.u.find(v=>v.x===cx&&v.y===cy);
@@ -155,5 +163,5 @@ $('skill').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b||sel===n
   if(k.target){armed=1;$('err').textContent='Clique sur la cible de la compétence sur le plateau.'}
   else send({t:'skill',id:sel,n:k.opts?k.opts[b.dataset.i][0]:undefined})};
 $('end').onclick=()=>{sel=null;send({t:'end'})};
-$('play').onclick=play;$('quit').onclick=leave;coins();
+$('play').onclick=play;$('quit').onclick=leave;coins();loadSprites();
 </script></body></html>
