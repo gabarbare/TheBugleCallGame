@@ -1,58 +1,159 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maestro</title>
 <style>
-:root{--ink:#121a2b;--board:#1c2740;--staff:#2d3b5c;--ivory:#f2ead3;--brass:#c9a24b;--foe:#b5434f;--ally:#4aa3b8}
-*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--ivory);font:16px/1.4 Georgia,serif;display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px}
-h1{margin:0;font-size:1.6rem;letter-spacing:.04em}#st{min-height:1.4em;text-align:center}
+:root{--ink:#121a2b;--board:#1c2740;--staff:#2d3b5c;--ivory:#f2ead3;--brass:#c9a24b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--ink);color:var(--ivory);font:16px/1.45 Georgia,serif;min-height:100vh}
+.screen{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;max-width:760px;margin:0 auto}
+h1{margin:0;font-size:3rem;letter-spacing:.05em}h2{margin:0;font-size:1.6rem}
+button,select{background:var(--board);color:var(--ivory);border:1px solid var(--brass);padding:10px 16px;border-radius:6px;font:inherit;cursor:pointer}
+button:hover:enabled{background:var(--staff)}button:focus-visible,select:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}button.main{background:var(--brass);color:var(--ink);font-size:1.2rem;padding:14px 28px}
+#home{justify-content:center;min-height:100vh;text-align:center}
+.staff{width:min(420px,90%);height:46px;background:repeating-linear-gradient(var(--staff) 0 2px,transparent 2px 11px);margin:4px 0 14px}
+#home p{margin:0 0 10px;color:#b9b39b;max-width:34ch}.menu{display:flex;flex-direction:column;gap:10px;width:min(280px,90%)}
+.how{background:var(--board);border-left:3px solid var(--brass);padding:10px 14px;border-radius:0 6px 6px 0;max-width:62ch;width:100%}.how p{margin:4px 0}
+.card{background:var(--board);border:1px solid var(--staff);border-radius:8px;padding:14px;width:100%;display:grid;grid-template-columns:64px 1fr;gap:6px 14px}
+.card.lock{opacity:.45}
+.tok{width:56px;height:56px;border-radius:50%;background:#4aa3b8;color:var(--ink);font:700 28px Georgia;display:flex;align-items:center;justify-content:center;border:4px solid var(--rc,#9aa5b8)}
+.card h3{margin:0}.role,.soon{color:#b9b39b;font-size:.92rem}.bd{font-weight:700;color:var(--rc)}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:.92rem}
+.bar{height:8px;background:var(--ink);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brass)}
+.skills{grid-column:1/-1;margin:4px 0 0;padding-left:18px}.skills li{margin:3px 0}
+#st{min-height:1.4em;text-align:center}
 canvas{max-width:100%;height:auto;border:2px solid var(--staff);border-radius:6px;touch-action:manipulation}
-.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-button{background:var(--board);color:var(--ivory);border:1px solid var(--brass);padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer}
-button:hover:enabled{background:var(--staff)}button:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
-button:disabled{opacity:.4;cursor:default}button.on{background:var(--brass);color:var(--ink)}
-#err{color:#ff9aa4;min-height:1.4em}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#err{color:#ff9aa4;min-height:1.4em}
+#skill{max-width:576px}.opt{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}.opt span{flex:1 1 220px;font-size:.92rem;color:#d8d1b8}
+.res{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.res .card{width:210px;grid-template-columns:1fr;text-align:center;justify-items:center}
 </style></head><body>
-<h1>Maestro</h1><div id="st">Connexion…</div>
-<canvas id="c" width="576" height="576"></canvas>
-<div class="bar" id="notes">
-<button data-n="off">Note offensive</button><button data-n="def">Note défensive</button><button data-n="mob">Note de mobilité</button>
-<button id="end">Fin du tour</button></div>
-<div id="err"></div>
+
+<main id="home" class="screen">
+  <h1>Maestro</h1><div class="staff" aria-hidden="true"></div>
+  <p>Duel tactique en ligne. Dirige tes Branchés, abats le Maestro adverse.</p>
+  <p id="coinsH"></p>
+  <div class="menu">
+    <button class="main" id="play">Lancer une partie</button>
+    <button data-go="draw">Tirages</button>
+    <button data-go="team">Mon équipe</button>
+    <button data-go="chars">Personnages</button>
+  </div>
+</main>
+
+<main id="draw" class="screen" hidden>
+  <h2>Tirages</h2><p id="coinsD"></p>
+  <div class="row"><button id="p1">1 tirage (100)</button><button id="p10">10 tirages (900)</button></div>
+  <div class="how"><p>Chances : commun 60 %, rare 28 %, golden 10 %, mystic 2 %.</p><p id="pity"></p><p>Un personnage déjà possédé te rend des pièces. Une victoire rapporte 30 pièces, une défaite 10.</p></div>
+  <div class="res" id="res"></div>
+  <button data-go="home">Retour à l'accueil</button>
+</main>
+
+<main id="team" class="screen" hidden>
+  <h2>Mon équipe</h2>
+  <div class="how"><p>Luca est toujours dans ton équipe. Choisis 5 autres unités parmi tes personnages débloqués (les Soldats peuvent être pris plusieurs fois, les autres une seule fois).</p></div>
+  <div id="slots" style="display:flex;flex-direction:column;gap:8px"></div><div id="terr" style="color:#ff9aa4"></div>
+  <button data-go="home">Retour à l'accueil</button>
+</main>
+
+<main id="chars" class="screen" hidden>
+  <h2>Personnages</h2>
+  <div class="how"><p><b>But :</b> tuer le Maestro (Luca) adverse.</p><p><b>Un tour :</b> clique sur une unité pour la déplacer, attaquer ou activer sa compétence (elle remplace l'attaque), puis termine ton tour.</p></div>
+  <div id="list" style="display:flex;flex-direction:column;gap:12px;width:100%"></div>
+  <button data-go="home">Retour à l'accueil</button>
+</main>
+
+<main id="game" class="screen" hidden>
+  <div id="st">Connexion…</div>
+  <canvas id="c" width="576" height="576"></canvas>
+  <div id="skill" class="how" hidden></div>
+  <div class="row"><button id="end">Fin du tour</button></div>
+  <div id="err"></div>
+  <button id="quit">Quitter la partie</button>
+</main>
+
+<script src="chars.js"></script>
 <script>
-const N=8,S=72,cv=document.getElementById('c'),x=cv.getContext('2d'),$=id=>document.getElementById(id);
-const L={luca:'L',zoe:'Z',demi:'D',sol:'S'},NN={off:'offensive',def:'défensive',mob:'mobilité'};
-let st=null,sel=null;
-const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-ws.onmessage=e=>{const m=JSON.parse(e.data);
-  if(m.t==='wait'){$('st').textContent="En attente d'un adversaire… (ouvre un second onglet pour tester)";}
-  if(m.t==='err')$('err').textContent=m.msg;
-  if(m.t==='state'){st=m;$('err').textContent='';if(sel&&!m.g.u.find(u=>u.id===sel))sel=null;ui();draw();}};
-ws.onclose=()=>$('st').textContent='Connexion perdue';
-const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
-const fy=y=>st.you?N-1-y:y; // chaque joueur voit ses unités en bas
-function ui(){const{g,you}=st,mine=g.turn===you;
-  document.querySelectorAll('[data-n]').forEach(b=>{b.disabled=!mine||g.chosen||g.win!==null;b.classList.toggle('on',g.note[you]===b.dataset.n)});
-  $('end').disabled=!mine||!g.chosen||g.win!==null;
-  const s=g.streak[you],cr=s>=3?' — Crescendo actif (bonus x2)':s?' — série de '+s:'';
-  $('st').textContent=g.win!==null?(g.win===you?'Victoire ! Le Maestro adverse est tombé.':'Défaite. Ton Maestro est tombé.')+(st.msg?' ('+st.msg+')':'')
-   :mine?(g.chosen?'À toi : déplace puis attaque'+cr:'À toi : choisis une note'):"Tour de l'adversaire…";}
-function draw(){const{g,you,mv,rng}=st;x.clearRect(0,0,576,576);
+const N=8,S=72,$=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
+const R={commun:{c:'#9aa5b8',dup:10},rare:{c:'#5b8def',dup:30},golden:{c:'#e0b13a',dup:100},mystic:{c:'#b36bff',dup:300}};
+const KEY='maestro_save';
+let sv=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.owned)return s}catch(e){}
+  return{coins:500,owned:{luca:1,sol:1,demi:1},squad:['demi','sol','sol','sol','sol'],pity:0,pity2:0}})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}};
+const coins=()=>{['coinsH','coinsD'].forEach(i=>$(i).textContent='Pièces : '+sv.coins);$('p1').disabled=sv.coins<100;$('p10').disabled=sv.coins<900;
+  $('pity').textContent=`Rare garanti dans ${10-sv.pity%10} tirage(s) au plus tard. Mystic garanti dans ${50-sv.pity2} tirage(s) au plus tard.`};
+const statRows=c=>[['PV','hp',14],['Attaque','atk',5],['Portée','rng',3],['Déplacement','mov',4]].map(([n,s,m])=>`<span>${n}</span><div class="bar"><i style="width:${c[s]/m*100}%"></i></div><b>${c[s]}</b>`).join('');
+const rc=c=>`style="--rc:${R[c.rar].c}"`;
+function renderChars(){$('list').innerHTML=Object.entries(CHARS).map(([k,c])=>{const sk=c.skill,own=sv.owned[k];
+  return`<article class="card ${own?'':'lock'}" ${rc(c)}><div class="tok">${c.ch}</div><div><h3>${c.name} <span class="bd">${c.rar}</span></h3><div class="role">${c.role}${own?'':' · non débloqué'}</div></div>
+  <div class="stats">${statRows(c)}</div><ul class="skills"><li><b>${sk.name}</b> : ${sk.desc}</li></ul></article>`}).join('')}
+function renderTeam(){const own=Object.keys(CHARS).filter(k=>sv.owned[k]&&k!=='luca');
+  $('slots').innerHTML=sv.squad.map((t,i)=>`<select data-i="${i}">${own.map(k=>`<option value="${k}" ${k===t?'selected':''}>${CHARS[k].name} (${CHARS[k].rar})</option>`).join('')}</select>`).join('');
+  $('terr').textContent=''}
+$('slots').onchange=e=>{const i=+e.target.dataset.i,v=e.target.value,o=sv.squad.filter((t,j)=>j!==i);
+  if(v!=='sol'&&o.includes(v)){$('terr').textContent=CHARS[v].name+' est déjà dans ton équipe.';e.target.value=sv.squad[i];return}
+  sv.squad[i]=v;save();$('terr').textContent=''};
+function pull(){sv.pity++;sv.pity2++;const x0=Math.random()*100;
+  let r=x0<2?'mystic':x0<12?'golden':x0<40?'rare':'commun';
+  if(sv.pity2>=50)r='mystic';else if(sv.pity>=10&&r==='commun')r='rare';
+  if(r==='mystic')sv.pity2=0;if(r!=='commun')sv.pity=0;
+  const pool=Object.keys(CHARS).filter(k=>CHARS[k].rar===r&&!CHARS[k].starter),id=pool[Math.floor(Math.random()*pool.length)];
+  const dup=!!sv.owned[id];if(dup)sv.coins+=R[r].dup;else sv.owned[id]=1;return{id,dup}}
+function draw_(n){const price=n===1?100:900;if(sv.coins<price)return;sv.coins-=price;
+  const rs=Array.from({length:n},pull);save();coins();
+  $('res').innerHTML=rs.map(({id,dup})=>{const c=CHARS[id];return`<article class="card" ${rc(c)}><div class="tok">${c.ch}</div><h3>${c.name}</h3><div class="bd">${c.rar}</div><div class="soon">${dup?'Déjà possédé : +'+R[c.rar].dup+' pièces':'Nouveau !'}</div></article>`}).join('')}
+$('p1').onclick=()=>draw_(1);$('p10').onclick=()=>draw_(10);
+function show(id){['home','draw','team','chars','game'].forEach(s=>$(s).hidden=s!==id)}
+function go(id){if(id==='chars')renderChars();if(id==='team')renderTeam();coins();show(id)}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+let ws=null,st=null,sel=null,armed=null,paid=false;
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function leave(){if(ws){ws.onclose=null;ws.close();ws=null}st=null;sel=null;go('home')}
+function play(){
+  st=null;sel=null;armed=null;paid=false;$('err').textContent='';x.clearRect(0,0,576,576);$('end').disabled=true;$('skill').hidden=true;
+  $('st').textContent="Recherche d'un adversaire… (ouvre un second onglet pour tester seul)";show('game');
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+  ws.onopen=()=>send({t:'join',squad:sv.squad});
+  ws.onmessage=e=>{const m=JSON.parse(e.data);
+    if(m.t==='err')$('err').textContent=m.msg;
+    if(m.t==='state'){st=m;$('err').textContent='';if(sel!==null&&!m.g.u.find(u=>u.id===sel))sel=null;armed=null;ui();draw();}};
+  ws.onclose=()=>{$('st').textContent='Connexion perdue';$('end').disabled=true};
+}
+const fy=y=>st.you?N-1-y:y;
+function ui(){const{g,you}=st,mine=g.turn===you,NM={off:'offensive',def:'défensive',mob:'de mobilité'};
+  $('end').disabled=!mine||g.win!==null;
+  let gain='';if(g.win!==null&&!paid){paid=true;const w=g.win===you?30:10;sv.coins+=w;save();gain=` +${w} pièces`}
+  const mn=g.note[you]?' · Ta partition : '+NM[g.note[you]]+(g.streak[you]>=3?' (Crescendo x2)':''):'',fn=g.note[1-you]?' · Partition adverse : '+NM[g.note[1-you]]:'';
+  $('st').textContent=g.win!==null?(g.win===you?'Victoire ! Le Maestro adverse est tombé.':'Défaite. Ton Maestro est tombé.')+(st.msg?' ('+st.msg+')':'')+gain
+   :mine?'À toi : clique sur une unité'+mn+fn:"Tour de l'adversaire…"+mn+fn;
+  panel();}
+function panel(){const p=$('skill'),u=st&&st.g.u.find(v=>v.id===sel&&v.o===st.you);
+  if(!u){p.hidden=true;return}
+  const c=CHARS[u.t],k=c.skill,opts=k.opts||[[null,k.name,k.desc]],can=st.g.turn===st.you&&!u.acted&&st.g.win===null;p.hidden=false;
+  p.innerHTML=`<p><b>${c.name} : ${k.name}</b></p>`+opts.map((o,i)=>`<div class="opt"><button data-i="${i}" ${can?'':'disabled'}>${o[1]}</button><span>${o[2]}</span></div>`).join('')
+   +`<p class="soon">${u.acted?'Cette unité a déjà agi ce tour.':"Une compétence remplace l'attaque : déplace d'abord ton unité si besoin."}</p>`;}
+function draw(){const{g,you,mv}=st;x.clearRect(0,0,576,576);
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){x.fillStyle=(r+c)%2?'#1c2740':'#20304d';x.fillRect(c*S,r*S,S,S);}
   x.strokeStyle='#2d3b5c';x.lineWidth=1;for(let i=0;i<=N;i++){x.beginPath();x.moveTo(i*S,0);x.lineTo(i*S,576);x.moveTo(0,i*S);x.lineTo(576,i*S);x.stroke();}
   const hl=(cx,cy,col)=>{x.fillStyle=col;x.fillRect(cx*S+2,fy(cy)*S+2,S-4,S-4)};
   if(sel!==null&&mv[sel])mv[sel].forEach(k=>{const[a,b]=k.split(',').map(Number);hl(a,b,'rgba(201,162,75,.25)')});
   const su=g.u.find(u=>u.id===sel);
-  if(su)g.u.filter(u=>u.o!==you&&Math.abs(u.x-su.x)+Math.abs(u.y-su.y)<=rng[su.t]).forEach(u=>hl(u.x,u.y,'rgba(181,67,79,.35)'));
+  if(su)g.u.filter(u=>u.o!==you&&Math.abs(u.x-su.x)+Math.abs(u.y-su.y)<=CHARS[su.t].rng+(su.rb||0)).forEach(u=>hl(u.x,u.y,'rgba(181,67,79,.35)'));
   g.u.forEach(u=>{const px=u.x*S+S/2,py=fy(u.y)*S+S/2,own=u.o===you;
     x.fillStyle=own?'#4aa3b8':'#b5434f';x.beginPath();x.arc(px,py,u.t==='luca'?27:23,0,7);x.fill();
-    if(u.id===sel||(g.turn===you&&own&&mv[u.id]&&!u.moved&&!u.acted)){x.strokeStyle=u.id===sel?'#f2ead3':'#c9a24b';x.lineWidth=u.id===sel?3:2;x.stroke();}
-    x.fillStyle='#121a2b';x.font='bold 22px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText(L[u.t],px,py+1);
-    x.fillStyle='#f2ead3';x.font='12px Georgia';x.fillText(u.hp,px+22,py-24);});}
-cv.onclick=e=>{if(!st||st.g.win!==null)return;const{g,you,mv}=st,r=cv.getBoundingClientRect();
-  const cx=Math.floor((e.clientX-r.left)/r.width*N),cy0=Math.floor((e.clientY-r.top)/r.height*N),cy=st.you?N-1-cy0:cy0;
+    x.strokeStyle=R[CHARS[u.t].rar].c;x.lineWidth=3;x.stroke();
+    if(u.id===sel){x.strokeStyle='#f2ead3';x.lineWidth=3;x.beginPath();x.arc(px,py,30,0,7);x.stroke();}
+    x.fillStyle='#121a2b';x.font='bold 22px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText(CHARS[u.t].ch,px,py+1);
+    x.fillStyle='#f2ead3';x.font='12px Georgia';x.fillText(u.hp+(u.guard?' ◆':''),px+22,py-24);});}
+cv.onclick=e=>{if(!st||st.g.win!==null)return;const{g,you}=st,r=cv.getBoundingClientRect();
+  const cx=Math.floor((e.clientX-r.left)/r.width*N),cy0=Math.floor((e.clientY-r.top)/r.height*N),cy=you?N-1-cy0:cy0;
   const u=g.u.find(v=>v.x===cx&&v.y===cy);
-  if(u&&u.o===you){sel=u.id;draw();return;}
+  if(armed){if(u)send({t:'skill',id:sel,tid:u.id});armed=null;$('err').textContent='';return}
+  if(u&&u.o===you){sel=u.id;draw();panel();return;}
   if(sel===null)return;
   if(u)send({t:'attack',id:sel,tid:u.id});else send({t:'move',id:sel,x:cx,y:cy});};
-document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>send({t:'note',n:b.dataset.n}));
+$('skill').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b||sel===null)return;const u=st.g.u.find(v=>v.id===sel),k=CHARS[u.t].skill;
+  if(k.target){armed=1;$('err').textContent='Clique sur la cible de la compétence sur le plateau.'}
+  else send({t:'skill',id:sel,n:k.opts?k.opts[b.dataset.i][0]:undefined})};
 $('end').onclick=()=>{sel=null;send({t:'end'})};
+$('play').onclick=play;$('quit').onclick=leave;coins();
 </script></body></html>
