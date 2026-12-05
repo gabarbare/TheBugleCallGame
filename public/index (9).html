@@ -1,0 +1,58 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maestro</title>
+<style>
+:root{--ink:#121a2b;--board:#1c2740;--staff:#2d3b5c;--ivory:#f2ead3;--brass:#c9a24b;--foe:#b5434f;--ally:#4aa3b8}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--ivory);font:16px/1.4 Georgia,serif;display:flex;flex-direction:column;align-items:center;padding:12px;gap:10px}
+h1{margin:0;font-size:1.6rem;letter-spacing:.04em}#st{min-height:1.4em;text-align:center}
+canvas{max-width:100%;height:auto;border:2px solid var(--staff);border-radius:6px;touch-action:manipulation}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{background:var(--board);color:var(--ivory);border:1px solid var(--brass);padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer}
+button:hover:enabled{background:var(--staff)}button:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}button.on{background:var(--brass);color:var(--ink)}
+#err{color:#ff9aa4;min-height:1.4em}
+</style></head><body>
+<h1>Maestro</h1><div id="st">Connexion…</div>
+<canvas id="c" width="576" height="576"></canvas>
+<div class="bar" id="notes">
+<button data-n="off">Note offensive</button><button data-n="def">Note défensive</button><button data-n="mob">Note de mobilité</button>
+<button id="end">Fin du tour</button></div>
+<div id="err"></div>
+<script>
+const N=8,S=72,cv=document.getElementById('c'),x=cv.getContext('2d'),$=id=>document.getElementById(id);
+const L={luca:'L',zoe:'Z',demi:'D',sol:'S'},NN={off:'offensive',def:'défensive',mob:'mobilité'};
+let st=null,sel=null;
+const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ws.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.t==='wait'){$('st').textContent="En attente d'un adversaire… (ouvre un second onglet pour tester)";}
+  if(m.t==='err')$('err').textContent=m.msg;
+  if(m.t==='state'){st=m;$('err').textContent='';if(sel&&!m.g.u.find(u=>u.id===sel))sel=null;ui();draw();}};
+ws.onclose=()=>$('st').textContent='Connexion perdue';
+const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
+const fy=y=>st.you?N-1-y:y; // chaque joueur voit ses unités en bas
+function ui(){const{g,you}=st,mine=g.turn===you;
+  document.querySelectorAll('[data-n]').forEach(b=>{b.disabled=!mine||g.chosen||g.win!==null;b.classList.toggle('on',g.note[you]===b.dataset.n)});
+  $('end').disabled=!mine||!g.chosen||g.win!==null;
+  const s=g.streak[you],cr=s>=3?' — Crescendo actif (bonus x2)':s?' — série de '+s:'';
+  $('st').textContent=g.win!==null?(g.win===you?'Victoire ! Le Maestro adverse est tombé.':'Défaite. Ton Maestro est tombé.')+(st.msg?' ('+st.msg+')':'')
+   :mine?(g.chosen?'À toi : déplace puis attaque'+cr:'À toi : choisis une note'):"Tour de l'adversaire…";}
+function draw(){const{g,you,mv,rng}=st;x.clearRect(0,0,576,576);
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){x.fillStyle=(r+c)%2?'#1c2740':'#20304d';x.fillRect(c*S,r*S,S,S);}
+  x.strokeStyle='#2d3b5c';x.lineWidth=1;for(let i=0;i<=N;i++){x.beginPath();x.moveTo(i*S,0);x.lineTo(i*S,576);x.moveTo(0,i*S);x.lineTo(576,i*S);x.stroke();}
+  const hl=(cx,cy,col)=>{x.fillStyle=col;x.fillRect(cx*S+2,fy(cy)*S+2,S-4,S-4)};
+  if(sel!==null&&mv[sel])mv[sel].forEach(k=>{const[a,b]=k.split(',').map(Number);hl(a,b,'rgba(201,162,75,.25)')});
+  const su=g.u.find(u=>u.id===sel);
+  if(su)g.u.filter(u=>u.o!==you&&Math.abs(u.x-su.x)+Math.abs(u.y-su.y)<=rng[su.t]).forEach(u=>hl(u.x,u.y,'rgba(181,67,79,.35)'));
+  g.u.forEach(u=>{const px=u.x*S+S/2,py=fy(u.y)*S+S/2,own=u.o===you;
+    x.fillStyle=own?'#4aa3b8':'#b5434f';x.beginPath();x.arc(px,py,u.t==='luca'?27:23,0,7);x.fill();
+    if(u.id===sel||(g.turn===you&&own&&mv[u.id]&&!u.moved&&!u.acted)){x.strokeStyle=u.id===sel?'#f2ead3':'#c9a24b';x.lineWidth=u.id===sel?3:2;x.stroke();}
+    x.fillStyle='#121a2b';x.font='bold 22px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText(L[u.t],px,py+1);
+    x.fillStyle='#f2ead3';x.font='12px Georgia';x.fillText(u.hp,px+22,py-24);});}
+cv.onclick=e=>{if(!st||st.g.win!==null)return;const{g,you,mv}=st,r=cv.getBoundingClientRect();
+  const cx=Math.floor((e.clientX-r.left)/r.width*N),cy0=Math.floor((e.clientY-r.top)/r.height*N),cy=st.you?N-1-cy0:cy0;
+  const u=g.u.find(v=>v.x===cx&&v.y===cy);
+  if(u&&u.o===you){sel=u.id;draw();return;}
+  if(sel===null)return;
+  if(u)send({t:'attack',id:sel,tid:u.id});else send({t:'move',id:sel,x:cx,y:cy});};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>send({t:'note',n:b.dataset.n}));
+$('end').onclick=()=>{sel=null;send({t:'end'})};
+</script></body></html>
