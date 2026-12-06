@@ -45,7 +45,7 @@ canvas{width:min(100%,37vh);height:auto;border:2px solid var(--staff);border-rad
 <script>
 const W=360,H=600,RY=300,BX=[90,270],$=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
 const RC={commun:'#9aa5b8',rare:'#5b8def',golden:'#e0b13a',mystic:'#b36bff'};
-let deck=(()=>{try{const d=JSON.parse(localStorage.getItem('bugle_deck'));if(Array.isArray(d)&&d.length===8&&d.every(k=>CARDS[k]))return d}catch(e){}return['sol','demi','moine','lancier','tireur','zoe','akira','garland']})();
+let deck=(()=>{try{const d=JSON.parse(localStorage.getItem('bugle_deck'));if(Array.isArray(d)&&d.length===8&&d.every(k=>CARDS[k]))return d}catch(e){}return['sol','demi','poppy','oscar','tireur','zoe','akira','garland']})();
 const sv=()=>{try{localStorage.setItem('bugle_deck',JSON.stringify(deck))}catch(e){}};
 const info=c=>c.spell?`Sort · rayon ${c.rad} · ${c.dmg} dégâts`:`PV ${c.hp}${c.shield?'+'+c.shield:''} · Dég. ${c.dmg} · Portée ${c.range}`;
 function renderDeck(){$('dc').textContent=`Cartes choisies : ${deck.length} / 8`;
