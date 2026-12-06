@@ -49,7 +49,7 @@ let deck=(()=>{try{const d=JSON.parse(localStorage.getItem('bugle_deck'));if(Arr
 const sv=()=>{try{localStorage.setItem('bugle_deck',JSON.stringify(deck))}catch(e){}};
 const info=c=>c.spell?`Sort · rayon ${c.rad} · ${c.dmg} dégâts`:`PV ${c.hp}${c.shield?'+'+c.shield:''} · Dég. ${c.dmg} · Portée ${c.range}`;
 function renderDeck(){$('dc').textContent=`Cartes choisies : ${deck.length} / 8`;
-  $('pool').innerHTML=Object.entries(CARDS).map(([k,c])=>`<div class="ct ${deck.includes(k)?'':'off'}" data-k="${k}" data-r="${c.rar}" style="--rc:${RC[c.rar]}"><span class="cost">${c.cost}</span><div class="pt">${ART(k)}</div><b>${c.name}</b><small>${c.rar}</small><small>${info(c)}</small><small>${c.desc}</small></div>`).join('')}
+  $('pool').innerHTML=Object.entries(CARDS).filter(([k,c])=>!c.token).map(([k,c])=>`<div class="ct ${deck.includes(k)?'':'off'}" data-k="${k}" data-r="${c.rar}" style="--rc:${RC[c.rar]}"><span class="cost">${c.cost}</span><div class="pt">${ART(k)}</div><b>${c.name}</b><small>${c.rar}</small><small>${info(c)}</small><small>${c.desc}</small></div>`).join('')}
 $('pool').onclick=e=>{const t=e.target.closest('[data-k]');if(!t)return;const k=t.dataset.k;
   if(deck.includes(k))deck=deck.filter(v=>v!==k);else if(deck.length<8)deck.push(k);sv();renderDeck()};
 function show(id){['home','deck','game'].forEach(s=>$(s).hidden=s!==id)}
