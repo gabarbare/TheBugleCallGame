@@ -1,6 +1,6 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
 const K=require('./public/cards.js');
-const W=360,H=600,RY=300,BX=[90,270],DEF=['sol','demi','moine','lancier','tireur','zoe','akira','garland'];
+const W=360,H=600,RY=300,BX=[90,270],DEF=['sol','demi','poppy','oscar','tireur','zoe','akira','garland'];
 const hyp=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const okDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(k=>K[k]);
 function towers(){const t=[];for(const o of[0,1]){const f=y=>o?H-y:y;
@@ -24,13 +24,17 @@ function step(r,dt){
     r.u.filter(v=>v.o!==s.o&&Math.hypot(v.x-s.x,v.y-s.y)<=C.rad).forEach(v=>hurt(v,C.dmg));
     r.tw.filter(v=>v.o!==s.o&&Math.hypot(v.x-s.x,v.y-s.y)<=C.rad+24).forEach(v=>hurt(v,C.tdmg));return false});
   const foes=o=>[...r.u.filter(v=>v.o!==o&&v.hp>0),...r.tw.filter(v=>v.o!==o&&v.hp>0)];
-  for(const u of r.u){if(u.hp<=0)continue;const C=K[u.t];
+  for(const u of r.u){if(u.hp<=0)continue;const C=K[u.t];if(C.regen)u.hp=Math.min(C.hp,u.hp+C.regen*dt);
     const buff=r.u.some(v=>v.o===u.o&&v.t==='luca'&&v.hp>0&&Math.hypot(v.x-u.x,v.y-u.y)<=80)?1.3:1;
-    if(C.heal){u.hc-=dt;if(u.hc<=0){u.hc=1;r.u.forEach(v=>{if(v.o===u.o&&v.hp>0&&Math.hypot(v.x-u.x,v.y-u.y)<=70)v.hp=Math.min(K[v.t].hp,v.hp+C.heal)})}}
+    if(C.xfer){u.hc-=dt;if(u.hc<=0){u.hc=C.xfer.every;let w=null,wd=0;
+      for(const v of r.u)if(v.o===u.o&&v.hp>0&&v!==u){const m=K[v.t].hp-v.hp;if(m>wd&&Math.hypot(v.x-u.x,v.y-u.y)<=C.xfer.r){w=v;wd=m}}
+      if(w){const a=Math.min(wd,C.xfer.heal);w.hp+=a;
+        const os=r.u.find(v=>v.o===u.o&&v.t==='oscar'&&v.hp>0&&Math.hypot(v.x-u.x,v.y-u.y)<=C.xfer.r*1.3);
+        if(os)os.hp=Math.max(1,os.hp-a/2);else u.hp-=a/3;}}}
     let tg=null,best=1e9;
     for(const f of foes(u.o)){const dd=Math.hypot(f.x-u.x,f.y-u.y);if(dd<best&&(f.k||dd<=Math.max(110,C.range))){tg=f;best=dd}}
     if(!tg)continue;
-    if(best<=C.range+(tg.k?22:8)){u.cd-=dt*buff;if(u.cd<=0){u.cd=C.rate;hurt(tg,C.dmg);r.fx.push({k:'l',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,m:C.range>40});
+    if(best<=C.range+(tg.k?22:8)){u.cd-=dt*buff;if(u.cd<=0){u.cd=C.rate;hurt(tg,C.dmg);if(C.leech)u.hp=Math.min(C.hp,u.hp+C.dmg*C.leech);r.fx.push({k:'l',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,m:C.range>40});
       if(C.splash)r.u.forEach(v=>{if(v!==tg&&v.o!==u.o&&Math.hypot(v.x-tg.x,v.y-tg.y)<=C.splash)hurt(v,C.dmg*.6)})}}
     else move(u,tg,C.speed*dt);}
   for(const t of r.tw){t.cd-=dt;if(t.cd>0)continue;
