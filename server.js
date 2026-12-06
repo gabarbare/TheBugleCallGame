@@ -2,12 +2,12 @@ const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServe
 const K=require('./public/cards.js');
 const W=360,H=600,RY=300,BX=[90,270],DEF=['sol','demi','poppy','oscar','tireur','zoe','akira','garland'];
 const hyp=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const okDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(k=>K[k]);
+const okDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(k=>K[k]&&!K[k].token);
 function towers(){const t=[];for(const o of[0,1]){const f=y=>o?H-y:y;
   t.push({o,k:'s',x:90,y:f(470),hp:1400,max:1400,cd:0,dmg:45,rate:.8,range:125},{o,k:'s',x:270,y:f(470),hp:1400,max:1400,cd:0,dmg:45,rate:.8,range:125},
          {o,k:'k',x:180,y:f(545),hp:2400,max:2400,cd:0,dmg:55,rate:1,range:125});}return t}
 function newRoom(a,b){return{p:[],deck:[a.slice(),b.slice()],el:[5,5],u:[],tw:towers(),fx:[],sp:[],time:120,id:1,win:null}}
-const hurt=(v,d)=>{if(v.sh>0){const a=Math.min(v.sh,d);v.sh-=a;d-=a}v.hp-=d};
+const hurt=(v,d)=>{if(v.t&&K[v.t].luck&&Math.random()<K[v.t].luck*.8)return;if(v.sh>0){const a=Math.min(v.sh,d);v.sh-=a;d-=a}v.hp-=d};
 const side=y=>y<RY-20?-1:y>RY+20?1:0;
 function move(u,tg,s){
   let tx=tg.x,ty=tg.y;const su=side(u.y),st=side(ty);
@@ -31,12 +31,17 @@ function step(r,dt){
       if(w){const a=Math.min(wd,C.xfer.heal);w.hp+=a;
         const os=r.u.find(v=>v.o===u.o&&v.t==='oscar'&&v.hp>0&&Math.hypot(v.x-u.x,v.y-u.y)<=C.xfer.r*1.3);
         if(os)os.hp=Math.max(1,os.hp-a/2);else u.hp-=a/3;}}}
+    let sp=C.speed;if(C.guide&&!r.u.some(v=>v.o===u.o&&v.t==='luca'&&v.hp>0&&Math.hypot(v.x-u.x,v.y-u.y)<=120))sp*=.55;
+    if(C.spawn){u.sc-=dt;if(u.sc<=0&&r.u.filter(v=>v.o===u.o&&v.t==='dup'&&v.hp>0).length<C.spawn.max){u.sc=C.spawn.every;
+      r.u.push({id:r.id++,o:u.o,t:'dup',x:u.x+Math.random()*24-12,y:u.y+(u.o?14:-14),hp:K.dup.hp,sh:0,cd:.4,hc:1,tc:0,sc:0,pc:false})}}
     let tg=null,best=1e9;
     for(const f of foes(u.o)){const dd=Math.hypot(f.x-u.x,f.y-u.y);if(dd<best&&(f.k||dd<=Math.max(110,C.range))){tg=f;best=dd}}
     if(!tg)continue;
-    if(best<=C.range+(tg.k?22:8)){u.cd-=dt*buff;if(u.cd<=0){u.cd=C.rate;hurt(tg,C.dmg);if(C.leech)u.hp=Math.min(C.hp,u.hp+C.dmg*C.leech);r.fx.push({k:'l',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,m:C.range>40});
+    if(C.tele){u.tc-=dt;if(u.tc<=0&&best>C.range+40&&best<=C.tele.r){const dx=tg.x-u.x,dy=tg.y-u.y,d0=Math.hypot(dx,dy),q=(d0-(C.range+(tg.k?22:8))+4)/d0;
+      u.x+=dx*q;u.y+=dy*q;u.tc=C.tele.every;u.pc=true;r.fx.push({k:'b',x:u.x,y:u.y,r:22});best=Math.hypot(tg.x-u.x,tg.y-u.y)}}
+    if(best<=C.range+(tg.k?22:8)){u.cd-=dt*buff;if(u.cd<=0){u.cd=C.rate;hurt(tg,C.dmg*((u.pc?2:1)*(C.luck&&Math.random()<C.luck?2:1)));u.pc=false;if(C.leech)u.hp=Math.min(C.hp,u.hp+C.dmg*C.leech);r.fx.push({k:'l',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,m:C.range>40});
       if(C.splash)r.u.forEach(v=>{if(v!==tg&&v.o!==u.o&&Math.hypot(v.x-tg.x,v.y-tg.y)<=C.splash)hurt(v,C.dmg*.6)})}}
-    else move(u,tg,C.speed*dt);}
+    else move(u,tg,sp*dt);}
   for(const t of r.tw){t.cd-=dt;if(t.cd>0)continue;
     let tg=null,best=t.range;for(const v of r.u)if(v.o!==t.o&&v.hp>0){const dd=hyp(t,v);if(dd<=best){tg=v;best=dd}}
     if(tg){t.cd=t.rate;hurt(tg,t.dmg);r.fx.push({k:'l',x1:t.x,y1:t.y,x2:tg.x,y2:tg.y,m:1})}}
@@ -54,7 +59,7 @@ function play(r,i,m){
   const cx=Math.max(12,Math.min(W-12,x)),cy=Math.max(12,Math.min(H-12,y));
   if(C.spell)r.sp.push({o:i,c:key,x:cx,y:cy,t:.8});
   else{if(i===0?cy<RY+24:cy>RY-24)return'Place ton unité dans ton camp';
-    const c=C.n||1;for(let j=0;j<c;j++)r.u.push({id:r.id++,o:i,t:key,x:cx+(j-(c-1)/2)*14,y:cy,hp:C.hp,sh:C.shield||0,cd:.4,hc:1});}
+    const c=C.n||1;for(let j=0;j<c;j++)r.u.push({id:r.id++,o:i,t:key,x:cx+(j-(c-1)/2)*14,y:cy,hp:C.hp,sh:C.shield||0,cd:.4,hc:1,tc:2,sc:0,pc:!!C.charge});}
   r.el[i]-=C.cost;dk[n]=dk[4];dk.splice(4,1);dk.push(key);return null;
 }
 const snap=(r,i)=>({t:'s',you:i,time:Math.max(0,Math.ceil(r.time)),el:r.el[i],hand:r.deck[i].slice(0,4),next:r.deck[i][4],
