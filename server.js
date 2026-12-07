@@ -3,10 +3,9 @@ const K=require('./public/cards.js');
 const W=360,H=600,RY=300,BX=[90,270],DEF=['sol','demi','poppy','oscar','tireur','zoe','akira','garland'];
 const hyp=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const okDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(k=>K[k]&&!K[k].token);
-function towers(){const t=[];for(const o of[0,1]){const f=y=>o?H-y:y;
-  t.push({o,k:'s',x:90,y:f(470),hp:1400,max:1400,cd:0,dmg:45,rate:.8,range:125},{o,k:'s',x:270,y:f(470),hp:1400,max:1400,cd:0,dmg:45,rate:.8,range:125},
-         {o,k:'k',x:180,y:f(545),hp:2400,max:2400,cd:0,dmg:55,rate:1,range:125});}return t}
-function newRoom(a,b){return{p:[],deck:[a.slice(),b.slice()],el:[5,5],u:[],tw:towers(),fx:[],sp:[],time:120,id:1,win:null}}
+// Une seule Grande Spire par camp : le Saint-Royaume (Pontife) face à l'Empire d'Erin (Mikado)
+function towers(){return[0,1].map(o=>({o,k:'k',x:180,y:o?H-520:520,hp:3500,max:3500,cd:0,dmg:60,rate:.9,range:140}))}
+function newRoom(a,b){return{p:[],deck:[a.slice(),b.slice()],el:[5,5],u:[],tw:towers(),fx:[],sp:[],time:150,id:1,win:null}}
 const hurt=(v,d)=>{if(v.t&&K[v.t].luck&&Math.random()<K[v.t].luck*.8)return;if(v.sh>0){const a=Math.min(v.sh,d);v.sh-=a;d-=a}v.hp-=d};
 const side=y=>y<RY-20?-1:y>RY+20?1:0;
 function move(u,tg,s){
@@ -22,7 +21,7 @@ function step(r,dt){
   r.time-=dt;
   r.sp=r.sp.filter(s=>{s.t-=dt;if(s.t>0)return true;const C=K[s.c];r.fx.push({k:'b',x:s.x,y:s.y,r:C.rad});
     r.u.filter(v=>v.o!==s.o&&Math.hypot(v.x-s.x,v.y-s.y)<=C.rad).forEach(v=>hurt(v,C.dmg));
-    r.tw.filter(v=>v.o!==s.o&&Math.hypot(v.x-s.x,v.y-s.y)<=C.rad+24).forEach(v=>hurt(v,C.tdmg));return false});
+    r.tw.filter(v=>v.o!==s.o&&Math.hypot(v.x-s.x,v.y-s.y)<=C.rad+30).forEach(v=>hurt(v,C.tdmg));return false});
   const foes=o=>[...r.u.filter(v=>v.o!==o&&v.hp>0),...r.tw.filter(v=>v.o!==o&&v.hp>0)];
   for(const u of r.u){if(u.hp<=0)continue;const C=K[u.t];if(C.regen)u.hp=Math.min(C.hp,u.hp+C.regen*dt);
     const buff=r.u.some(v=>v.o===u.o&&v.t==='luca'&&v.hp>0&&Math.hypot(v.x-u.x,v.y-u.y)<=80)?1.3:1;
@@ -37,9 +36,9 @@ function step(r,dt){
     let tg=null,best=1e9;
     for(const f of foes(u.o)){const dd=Math.hypot(f.x-u.x,f.y-u.y);if(dd<best&&(f.k||dd<=Math.max(110,C.range))){tg=f;best=dd}}
     if(!tg)continue;
-    if(C.tele){u.tc-=dt;if(u.tc<=0&&best>C.range+40&&best<=C.tele.r){const dx=tg.x-u.x,dy=tg.y-u.y,d0=Math.hypot(dx,dy),q=(d0-(C.range+(tg.k?22:8))+4)/d0;
+    if(C.tele){u.tc-=dt;if(u.tc<=0&&best>C.range+40&&best<=C.tele.r){const dx=tg.x-u.x,dy=tg.y-u.y,d0=Math.hypot(dx,dy),q=(d0-(C.range+(tg.k?30:8))+4)/d0;
       u.x+=dx*q;u.y+=dy*q;u.tc=C.tele.every;u.pc=true;r.fx.push({k:'b',x:u.x,y:u.y,r:22});best=Math.hypot(tg.x-u.x,tg.y-u.y)}}
-    if(best<=C.range+(tg.k?22:8)){u.cd-=dt*buff;if(u.cd<=0){u.cd=C.rate;hurt(tg,C.dmg*((u.pc?2:1)*(C.luck&&Math.random()<C.luck?2:1)));u.pc=false;if(C.leech)u.hp=Math.min(C.hp,u.hp+C.dmg*C.leech);r.fx.push({k:'l',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,m:C.range>40});
+    if(best<=C.range+(tg.k?30:8)){u.cd-=dt*buff;if(u.cd<=0){u.cd=C.rate;hurt(tg,C.dmg*((u.pc?2:1)*(C.luck&&Math.random()<C.luck?2:1)));u.pc=false;if(C.leech)u.hp=Math.min(C.hp,u.hp+C.dmg*C.leech);r.fx.push({k:'l',x1:u.x,y1:u.y,x2:tg.x,y2:tg.y,m:C.range>40});
       if(C.splash)r.u.forEach(v=>{if(v!==tg&&v.o!==u.o&&Math.hypot(v.x-tg.x,v.y-tg.y)<=C.splash)hurt(v,C.dmg*.6)})}}
     else move(u,tg,sp*dt);}
   for(const t of r.tw){t.cd-=dt;if(t.cd>0)continue;
