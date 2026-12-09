@@ -90,6 +90,14 @@ const P={
   body:`<path d="M38 68 L50 84 L62 68Z" fill="#e0b13a" ${ol()}/>`,
   hat:`<path d="M34 28 L40 21 L46 28 L50 19 L54 28 L60 21 L66 28" fill="none" stroke="#e0b13a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`,
   extra:`<g opacity=".6"><circle cx="86" cy="74" r="9" fill="#cfd8e8" ${ol(2.5)}/><path d="M76 98 Q76 85 86 85 Q96 85 96 98Z" fill="#8a8fa8" ${ol(2.5)}/></g>`},
+ skyfall:{cloth:'#5a6a8a',skin:'#ecc9a0',eye:'#bfe9f5',branch:1,
+  back:`<path d="M24 46 Q14 36 24 24 L34 38Z M76 46 Q86 36 76 24 L66 38Z" fill="#e8e6ee" ${ol()}/>`,
+  hair:`<path d="M34 24 Q50 14 66 24" fill="none" stroke="#e8e6ee" stroke-width="3.4" stroke-linecap="round"/>`,
+  mouth:`<ellipse cx="50" cy="60" rx="2.6" ry="3" fill="#7a1f2b" ${ol(1.8)}/>`,
+  hat:`<path d="M37 34 H47 M53 34 H63" stroke="#c98a5a" stroke-width="2" stroke-linecap="round"/><path d="M33 62 Q50 94 67 62 Q50 70 33 62Z" fill="#e8e6ee" ${ol(2.5)}/><path d="M73 36 Q77 42 73 46 Q69 42 73 36Z" fill="#9fe3ff" ${ol(1.6)}/>`,
+  extra:`<path d="M8 14 V44 M92 8 V38 M14 58 V86 M86 62 V90" stroke="#bfe9f5" stroke-width="3" stroke-linecap="round" opacity=".85"/>`},
+ archer:{cloth:'#6b5a3a',hat:hood('#6b7a3a'),
+  extra:`<path d="M84 50 Q99 76 84 100" fill="none" stroke="#8a5a34" stroke-width="4.5" stroke-linecap="round"/><path d="M84 50 V100" stroke="#f2ead3" stroke-width="1.6"/>`},
  dup:{cloth:'#8a8fa8',skin:'#cfd8e8',hair:bang('#e6e2f0')},
  akira:{cloth:'#1d1b24',skin:'#f2d8c0',eye:'#9aa3b5',
   back:`<path d="M20 98 Q18 70 34 66 L66 66 Q82 70 80 98Z" fill="#2a2833" ${ol()}/>`,
@@ -105,7 +113,17 @@ const P={
   mouth:`<path d="M44 59 Q50 55 56 59" fill="none" stroke="#1b1330" stroke-width="2.6" stroke-linecap="round"/>`,
   branch:`<path d="M26 30 Q50 14 74 30" fill="none" stroke="#1b1330" stroke-width="7" stroke-linecap="round"/><path d="M26 30 Q50 14 74 30" fill="none" stroke="#c9a24b" stroke-width="3.4" stroke-linecap="round"/><path d="M33 25 L30 16 L39 22 M45 20 L45 10 L52 19 M57 20 L62 10 L63 21 M67 24 L74 17 L73 28" fill="none" stroke="#c9a24b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`}
 };
-const ART=id=>art(P[id]);
+const arrow=(x,y)=>`<path d="M${x} ${y} L${x+6} ${y+38}" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/><path d="M${x+6} ${y+48} L${x+1} ${y+35} L${x+12} ${y+36}Z" fill="#dfe6f0" ${ol(2)}/><path d="M${x} ${y} L${x-7} ${y-5} M${x+1} ${y+7} L${x-6} ${y+2}" stroke="#f2ead3" stroke-width="3" stroke-linecap="round"/>`;
+const ICON={
+ pluie:`<ellipse cx="50" cy="84" rx="38" ry="10" fill="#3aa0e8" opacity=".55" ${ol(2.5)}/>`+arrow(24,14)+arrow(46,6)+arrow(68,16),
+ retrait:`<circle cx="50" cy="50" r="38" fill="#b36bff" opacity=".4" ${ol(3.5)}/><path d="M50 24 V72 M30 54 L50 76 L70 54" fill="none" stroke="#1b1330" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 24 V72 M30 54 L50 76 L70 54" fill="none" stroke="#f2ead3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
+ meteore:`<path d="M90 8 L42 52" stroke="#ffd34d" stroke-width="11" stroke-linecap="round"/><circle cx="34" cy="62" r="24" fill="#ff7a2b" ${ol()}/><circle cx="27" cy="55" r="9" fill="#ffd34d" opacity=".85"/>`,
+ camp:`<path d="M10 86 L50 28 L90 86Z" fill="#c9a06a" ${ol()}/><path d="M38 86 L50 58 L62 86Z" fill="#3a2f2a" ${ol(2.5)}/><path d="M50 28 V8" stroke="#1b1330" stroke-width="4" stroke-linecap="round"/><path d="M50 8 L72 15 L50 22Z" fill="#2f7de0" ${ol(2.5)}/>`,
+ miroirpose:`<path d="M34 90 L50 74 L66 90" fill="none" stroke="#6b4423" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="50" cy="44" rx="27" ry="35" fill="#d7f3fb" ${ol(4)}/><ellipse cx="50" cy="44" rx="21" ry="29" fill="none" stroke="#c9a24b" stroke-width="3"/><path d="M38 28 Q42 22 50 20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`
+};
+ICON.tourarcher=`<path d="M22 92 L26 36 L74 36 L78 92Z" fill="#9aa3b5" ${ol()}/><path d="M20 36 V24 H30 V30 H40 V24 H60 V30 H70 V24 H80 V36Z" fill="#b8c0d0" ${ol()}/><path d="M42 92 V70 Q50 60 58 70 V92Z" fill="#3a2f2a" ${ol(2.5)}/><circle cx="50" cy="16" r="9" fill="#ffd7b0" ${ol(2.5)}/><path d="M42 12 Q50 2 58 12 L58 14 L42 14Z" fill="#6b7a3a" ${ol(2)}/><path d="M72 4 Q86 18 72 32" fill="none" stroke="#8a5a34" stroke-width="3.5" stroke-linecap="round"/>`;
+const icon=id=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${ICON[id]}</svg>`;
+const ART=id=>P[id]?art(P[id]):icon(id);
 const IMGS={};
-function loadSprites(){Object.keys(P).forEach(k=>{const im=new Image();im.onload=()=>{if(typeof st!=='undefined'&&st)draw()};
+function loadSprites(){Object.keys(P).concat(Object.keys(ICON)).forEach(k=>{const im=new Image();im.onload=()=>{if(typeof st!=='undefined'&&st)draw()};
   im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ART(k));IMGS[k]=im;});}
